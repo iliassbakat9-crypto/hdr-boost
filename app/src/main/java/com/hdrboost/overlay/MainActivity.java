@@ -1,67 +1,79 @@
 package com.hdrboost.overlay;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
 
-    private TextView status;
-    private Button button;
+    private WebView webView;
 
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
 
-        status = new TextView(this);
-        status.setTextSize(16);
-        status.setGravity(Gravity.CENTER);
+        webView = new WebView(this);
+        webView.setBackgroundColor(0xFF0A0D15);
 
-        button = new Button(this);
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { onButtonClick(); }
-        });
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(pad, pad, pad, pad);
-        root.addView(status);
-        root.addView(button);
-        setContentView(root);
+        webView.setWebViewClient(new WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient());
+        webView.addJavascriptInterface(new Bridge(), "hdrApp");
+        webView.loadUrl("file:///android_asset/index.html");
+
+        setContentView(webView);
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        boolean ok = Settings.canDrawOverlays(this);
-        status.setText(ok
-            ? "جاهز. ستظهر نافذة HDR Boost فوق التطبيقات الأخرى.\n(محاكاة فقط)"
-            : "يلزم السماح لـ HDR Boost بالعرض فوق التطبيقات الأخرى أولًا.");
-        button.setText(ok ? "تشغيل النافذة العائمة" : "فتح إعداد السماح");
+    public void onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            moveTaskToBack(true);
+        }
     }
 
-    private void onButtonClick() {
-        if (!Settings.canDrawOverlays(this)) {
-            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName())));
-            return;
+    @Override
+    protected void onDestroy() {
+        webView.destroy();
+        super.onDestroy();
+    }
+
+    public class Bridge {
+        @JavascriptInterface
+        public void hide() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    moveTaskToBack(true);
+                }
+            });
         }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+
+        @JavascriptInterface
+        public void minimize() {
+            hide();
         }
-        startForegroundService(new Intent(this, OverlayService.class));
-        moveTaskToBack(true);
+
+        @JavascriptInterface
+        public void quit() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    finish();
+                }
+            });
+        }
     }
 }
