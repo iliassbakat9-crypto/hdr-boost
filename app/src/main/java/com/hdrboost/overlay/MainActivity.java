@@ -3,11 +3,13 @@ package com.hdrboost.overlay;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.os.Bundle;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
@@ -28,7 +30,17 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
 
         webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage msg) {
+                if (msg.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Toast.makeText(MainActivity.this,
+                            "خطأ: " + msg.message() + " (سطر " + msg.lineNumber() + ")",
+                            Toast.LENGTH_LONG).show();
+                }
+                return true;
+            }
+        });
         webView.addJavascriptInterface(new Bridge(), "hdrApp");
         webView.loadUrl("file:///android_asset/index.html");
 
