@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HDR Boost — نموذج تجريبي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --text:#e9eef7;--muted:#8b96ab;--line:rgba(255,255,255,.08);
+  --glass:rgba(14,20,32,.86);--accent:#6fd3e6;--accent2:#3f9fbf;--on-accent:#06202a;
+  --tile:rgba(255,255,255,.07);--fill:rgba(255,255,255,.05);--fill2:rgba(255,255,255,.06);--fill-hover:rgba(255,255,255,.1);
+  --track:rgba(255,255,255,.12);--knob-off:rgba(255,255,255,.15);
+  --tint:rgba(111,211,230,.1);--tint-line:rgba(111,211,230,.28);--ring:rgba(111,211,230,.22);
+  --taskbar:rgba(8,10,18,.6);--toast-bg:#f4f6fb;--toast-text:#111;
+  --shadow:rgba(0,0,0,.55);--bg-1:#0a0d15;--bg-2:#121a27;--bg-a:rgba(55,95,140,.3);--bg-b:rgba(63,159,191,.12);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --text:#152030;--muted:#5b6780;--line:rgba(20,32,52,.1);
+  --glass:rgba(255,255,255,.9);--accent:#1a9fbd;--accent2:#0f7e98;--on-accent:#041b24;
+  --tile:rgba(255,255,255,.8);--fill:rgba(20,32,52,.04);--fill2:rgba(20,32,52,.05);--fill-hover:rgba(20,32,52,.08);
+  --track:rgba(20,32,52,.12);--knob-off:rgba(20,32,52,.18);
+  --tint:rgba(26,159,189,.12);--tint-line:rgba(26,159,189,.35);--ring:rgba(26,159,189,.25);
+  --taskbar:rgba(255,255,255,.72);--toast-bg:#152030;--toast-text:#f4f6fb;
+  --shadow:rgba(20,32,52,.22);--bg-1:#eef5f9;--bg-2:#d6e5ef;--bg-a:rgba(111,211,230,.35);--bg-b:rgba(63,159,191,.18);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:'Cairo',system-ui,sans-serif;color:var(--text);overflow:hidden;position:relative;transition:background .3s,color .3s;
+  background:radial-gradient(900px 600px at 85% -5%,var(--bg-a),transparent 60%),radial-gradient(800px 600px at -5% 105%,var(--bg-b),transparent 60%),linear-gradient(160deg,var(--bg-1),var(--bg-2))}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.icons{position:absolute;top:22px;inset-inline-start:20px;display:grid;gap:16px;z-index:1}
+.icon{width:76px;text-align:center;font-size:12px;color:var(--text);text-shadow:0 1px 3px var(--shadow)}
+.icon span{display:grid;place-items:center;width:50px;height:50px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--line);font-size:22px}
+
+.win{position:absolute;top:24px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 100px);display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px var(--shadow),inset 0 1px 0 rgba(255,255,255,.06);z-index:5;transition:opacity .25s,scale .25s,visibility .25s,background .3s}
+.win.hide{opacity:0;visibility:hidden;scale:.96;pointer-events:none}
+.win.min .in,.win.min .foot,.win.min .meta{display:none}
+.in{flex:1;min-height:0;overflow:auto}
+
+.bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:var(--on-accent);font-weight:800;font-size:14px;flex:none}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:14px;font-weight:700}
+.ttl small{color:var(--muted);font-size:11px}
+.badge{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--tint);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap}
+.wbtn{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;cursor:pointer;flex:none}
+.wbtn:hover{background:var(--fill-hover);color:var(--text)}
+.wbtn.lg{width:auto;padding:0 8px;font-size:11px;font-weight:700}
+
+.stage{margin:14px;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/9;background:#000;cursor:pointer;user-select:none;touch-action:none}
+.scene{position:absolute;inset:0;transition:filter .2s}
+.sky{position:absolute;inset:0;background:linear-gradient(#0e1a2b 0%,#1c3a4f 42%,#4a6b74 66%,#d8bc8c 100%)}
+.sun{position:absolute;left:62%;top:38%;width:18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff6d0,#ffc46b 55%,transparent 70%);transform:translate(-50%,-50%)}
+.city{position:absolute;left:0;right:0;bottom:30%;height:48%;display:flex;align-items:flex-end;gap:2%;padding:0 5%}
+.b{flex:1;border-radius:2px 2px 0 0;background-image:radial-gradient(circle,#ffd27a 1.2px,transparent 1.8px);background-size:9px 11px;opacity:.95}
+.road{position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(#18222e,#070a10)}
+.road::after{content:"";position:absolute;left:0;right:0;top:40%;height:2px;background:repeating-linear-gradient(90deg,#ffd27acc 0 26px,transparent 26px 52px)}
+.car{position:absolute;left:44%;bottom:8%;width:20%;height:14%;border-radius:14px 16px 8px 8px;background:linear-gradient(#e8edf4,#7b889c);box-shadow:0 0 12px #cfd9e855}
+.glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 62% 38%,rgba(255,240,205,.95),transparent 45%);mix-blend-mode:screen;opacity:0;transition:opacity .2s}
+.tag{position:absolute;top:8px;inset-inline-start:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.55);color:var(--accent)}
+.hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;color:#fff;opacity:.8;text-shadow:0 1px 3px #000;pointer-events:none}
+
+.presets{display:flex;gap:6px;padding:0 14px 4px;flex-wrap:wrap}
+.chip{flex:1 1 auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--fill);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+.gfx{padding:12px 16px 0}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--fill);border:1px solid var(--line);margin-bottom:4px}
+.seg button{padding:8px 0;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent)}
+
+.ctl{padding:0 16px}
+.row{margin:12px 0}
+.lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:7px}
+.lab b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;margin:0;outline:none;background:linear-gradient(90deg,var(--accent2) var(--p,50%),var(--track) var(--p,50%))}
+html[dir="rtl"] input[type=range]{background:linear-gradient(270deg,var(--accent2) var(--p,50%),var(--track) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--ring),0 2px 6px #0008;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;cursor:pointer}
+
+.sw{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);font-size:13px}
+.toggle{width:44px;height:24px;border-radius:99px;background:var(--knob-off);position:relative;border:0;cursor:pointer;transition:background .2s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{transform:translateX(20px)}
+html[dir="rtl"] .toggle.on::after{transform:translateX(-20px)}
+
+.foot{display:flex;gap:8px;padding:12px 16px 4px}
+.btn{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--fill);color:var(--text);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on-accent);border:0}
+.meta{font-size:10px;color:var(--muted);text-align:center;padding:6px 16px 12px;line-height:1.6}
+
+.task{position:absolute;left:0;right:0;bottom:0;height:calc(52px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:flex;align-items:center;justify-content:center;gap:8px;background:var(--taskbar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:6}
+.clock{position:absolute;inset-inline-end:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--fill2);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.pill.on{border-color:var(--tint-line);background:var(--tint)}
+
+.toast{position:absolute;left:50%;bottom:72px;transform:translate(-50%,10px);background:var(--toast-bg);color:var(--toast-text);padding:9px 16px;border-radius:10px;font-size:12px;font-weight:700;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:520px){.icons{display:none}}
+@media (max-width:400px){.badge,.ttl small{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+html.overlay,html.overlay body{background:transparent!important}
+html.overlay .icons,html.overlay .task{display:none}
+html.overlay .win{top:8px;bottom:8px;left:8px;right:8px;width:auto;max-height:none;transform:none}
+html.overlay .bar{cursor:default}
+html.overlay .toast{bottom:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="gammaF" color-interpolation-filters="sRGB">
+    <feComponentTransfer>
+      <feFuncR id="gR" type="gamma" amplitude="1" exponent="1" offset="0"/>
+      <feFuncG id="gG" type="gamma" amplitude="1" exponent="1" offset="0"/>
+      <feFuncB id="gB" type="gamma" amplitude="1" exponent="1" offset="0"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+
+<div class="icons">
+  <div class="icon"><span>🎮</span><div data-i18n="ic1">Flex City</div></div>
+  <div class="icon"><span>🖼️</span><div data-i18n="ic2">الخلفيات</div></div>
+  <div class="icon"><span>📁</span><div data-i18n="ic3">التسجيلات</div></div>
+</div>
+
+<section class="win" id="win" aria-label="HDR Boost">
+  <header class="bar" id="bar">
+    <div class="logo">H</div>
+    <div class="ttl"><b>HDR Boost</b><small data-i18n="sub">تعزيز HDR للعبة Flex City</small></div>
+    <span class="badge" data-i18n="badge">نسخة تجريبية</span>
+    <button class="wbtn lg" id="langBtn" type="button">EN</button>
+    <button class="wbtn" id="themeBtn" type="button">☀</button>
+    <button class="wbtn" id="minBtn" type="button">—</button>
+    <button class="wbtn" id="closeBtn" type="button">✕</button>
+  </header>
+
+  <div class="in">
+    <div class="stage" id="stage">
+      <div class="scene" id="scene">
+        <div class="sky"></div><div class="sun"></div>
+        <div class="city" id="city"></div>
+        <div class="road"></div><div class="car"></div>
+      </div>
+      <div class="glow" id="glow"></div>
+      <span class="tag" id="tag">أصلي</span>
+      <span class="hint" data-i18n="hint">اضغط مطولًا لمقارنة الأصل</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="gfx">
+      <div class="lab"><span data-i18n="gfx">جودة الرسوميات</span><b id="resInfo"></b></div>
+      <div class="seg" id="seg"></div>
+    </div>
+    <div class="ctl" id="sliders"></div>
+    <div class="sw">
+      <span data-i18n="hdrOn">تفعيل HDR</span>
+      <button class="toggle on" id="hdrToggle" type="button"></button>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <button class="btn" id="resetBtn" type="button" data-i18n="reset">إعادة الضبط</button>
+    <button class="btn pri" id="applyBtn" type="button" data-i18n="apply">تطبيق</button>
+  </footer>
+  <div class="meta" id="meta"></div>
+</section>
+
+<nav class="task">
+  <span class="clock" id="clock"></span>
+  <button class="pill on" id="taskBtn" type="button">✦ <span data-i18n="taskBtn">HDR Boost</span></button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const I18N = {
+  ar: {
+    title: "HDR Boost — نموذج تجريبي",
+    sub: "تعزيز HDR للعبة Flex City",
+    badge: "نسخة تجريبية",
+    hint: "اضغط مطولًا لمقارنة الأصل",
+    gfx: "جودة الرسوميات",
+    hdrOn: "تفعيل HDR",
+    reset: "إعادة الضبط",
+    apply: "تطبيق",
+    taskBtn: "HDR Boost",
+    ic1: "Flex City", ic2: "الخلفيات", ic3: "التسجيلات",
+    tagOrig: "أصلي", tagHdr: "HDR",
+    minLbl: "تصغير", closeLbl: "إغلاق", themeLbl: "تبديل الوضع", langLbl: "تغيير اللغة",
+    toastReset: "أُعيد الضبط إلى الإعداد المتوازن",
+    toastApply: "✓ تم التطبيق في المحاكاة",
+    langBtn: "EN",
+    p_balanced: "متوازن", p_cinematic: "سينمائي", p_vivid: "ألوان حية", p_night: "ليلي",
+    s_hdr: "شدة HDR", s_nits: "ذروة السطوع", s_bright: "السطوع", s_contrast: "التباين", s_sat: "التشبع", s_gamma: "Gamma",
+    meta: (w, h, n) => `نموذج تجريبي للعرض فقط، لا يغيّر إعدادات الشاشة الفعلية. الدقة ${w}×${h}، وذروة السطوع ${n} nits`
+  },
+  en: {
+    title: "HDR Boost — Prototype",
+    sub: "HDR boost for Flex City",
+    badge: "Prototype",
+    hint: "Press and hold to compare with the original",
+    gfx: "Graphics quality",
+    hdrOn: "Enable HDR",
+    reset: "Reset",
+    apply: "Apply",
+    taskBtn: "HDR Boost",
+    ic1: "Flex City", ic2: "Wallpapers", ic3: "Recordings",
+    tagOrig: "Original", tagHdr: "HDR",
+    minLbl: "Minimize", closeLbl: "Close", themeLbl: "Toggle theme", langLbl: "Change language",
+    toastReset: "Reset to the Balanced preset",
+    toastApply: "✓ Applied in the simulation",
+    langBtn: "عربي",
+    p_balanced: "Balanced", p_cinematic: "Cinematic", p_vivid: "Vivid", p_night: "Night",
+    s_hdr: "HDR intensity", s_nits: "Peak brightness", s_bright: "Brightness", s_contrast: "Contrast", s_sat: "Saturation", s_gamma: "Gamma",
+    meta: (w, h, n) => `Prototype for display only. It does not change your actual display settings. Resolution ${w}×${h}, peak brightness ${n} nits`
+  }
+};
+
+const PRESETS = {
+  balanced:  { hdr:55, nits:800,  bright:100, contrast:110, sat:110, gamma:1.00 },
+  cinematic: { hdr:70, nits:600,  bright:92,  contrast:125, sat:95,  gamma:1.15 },
+  vivid:     { hdr:80, nits:1000, bright:108, contrast:115, sat:150, gamma:0.95 },
+  night:     { hdr:35, nits:450,  bright:118, contrast:100, sat:105, gamma:0.80 }
+};
+const SLIDERS = [
+  { key:"hdr",      min:0,   max:100,  step:1,    unit:"%" },
+  { key:"nits",     min:300, max:1200, step:10,   unit:" nits" },
+  { key:"bright",   min:50,  max:150,  step:1,    unit:"%" },
+  { key:"contrast", min:50,  max:150,  step:1,    unit:"%" },
+  { key:"sat",      min:50,  max:200,  step:1,    unit:"%" },
+  { key:"gamma",    min:0.6, max:1.6,  step:0.05, unit:"" }
+];
+const RES = {
+  HD:   { w:1280, h:720,  blur:1.4 },
+  FHD:  { w:1920, h:1080, blur:0.6 },
+  "2K": { w:2560, h:1440, blur:0.2 },
+  "4K": { w:3840, h:2160, blur:0 }
+};
+
+let lang = "ar", theme = "dark", res = "FHD", activePreset = "balanced", peek = false;
+const st = { ...PRESETS.balanced };
+const lab = {};
+const t = k => I18N[lang][k];
+
+// مباني المشهد
+const city = $("city");
+[38,62,45,80,55,70,42,66,50,88,58,40,64].forEach((h, i) => {
+  const d = document.createElement("div");
+  d.className = "b";
+  d.style.height = h + "%";
+  d.style.backgroundColor = ["#16202f","#1b2738","#111a28","#22314a"][i % 4];
+  city.appendChild(d);
+});
+
+// المنزلقات
+SLIDERS.forEach(s => {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `<div class="lab"><span></span><b id="v-${s.key}"></b></div><input type="range" id="r-${s.key}" min="${s.min}" max="${s.max}" step="${s.step}">`;
+  lab[s.key] = row.querySelector("span");
+  $("sliders").appendChild(row);
+  $("r-" + s.key).addEventListener("input", e => {
+    st[s.key] = parseFloat(e.target.value);
+    activePreset = null;
+    render();
+  });
+});
+
+// الإعدادات المسبقة
+Object.keys(PRESETS).forEach(name => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.dataset.name = name;
+  b.onclick = () => { Object.assign(st, PRESETS[name]); activePreset = name; render(); };
+  $("presets").appendChild(b);
+});
+
+// جودة الرسوميات
+Object.keys(RES).forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k;
+  b.dataset.res = k;
+  b.onclick = () => { res = k; render(); };
+  $("seg").appendChild(b);
+});
+
+function render(){
+  const on = $("hdrToggle").classList.contains("on") && !peek;
+  const f = [];
+  if (on) f.push(`brightness(${st.bright}%) contrast(${st.contrast}%) saturate(${st.sat}%) url(#gammaF)`);
+  f.push(`blur(${RES[res].blur}px)`);
+  $("scene").style.filter = f.join(" ");
+  const ex = (1 / st.gamma).toFixed(3);
+  ["gR","gG","gB"].forEach(id => $(id).setAttribute("exponent", ex));
+  $("glow").style.opacity = on ? (st.hdr / 100 * st.nits / 1200 * 0.7).toFixed(3) : 0;
+  $("tag").textContent = on ? t("tagHdr") : t("tagOrig");
+  SLIDERS.forEach(s => {
+    const r = $("r-" + s.key);
+    r.value = st[s.key];
+    r.style.setProperty("--p", ((st[s.key] - s.min) / (s.max - s.min) * 100) + "%");
+    lab[s.key].textContent = t("s_" + s.key);
+    $("v-" + s.key).textContent = (s.key === "gamma" ? st.gamma.toFixed(2) : st[s.key]) + s.unit;
+  });
+  document.querySelectorAll(".chip").forEach(c => {
+    c.textContent = t("p_" + c.dataset.name);
+    c.classList.toggle("on", c.dataset.name === activePreset);
+  });
+  document.querySelectorAll("#seg button").forEach(b => {
+    const sel = b.dataset.res === res;
+    b.classList.toggle("on", sel);
+    b.setAttribute("aria-pressed", sel);
+  });
+  $("resInfo").textContent = `${RES[res].w}×${RES[res].h}`;
+  $("meta").textContent = I18N[lang].meta(RES[res].w, RES[res].h, st.nits);
+}
+
+// مقارنة الأصل بالضغط المطول
+const stage = $("stage");
+stage.addEventListener("pointerdown", () => { peek = true; render(); });
+["pointerup","pointerleave","pointercancel"].forEach(ev =>
+  stage.addEventListener(ev, () => { if (peek) { peek = false; render(); } }));
+
+$("hdrToggle").onclick = e => { e.currentTarget.classList.toggle("on"); render(); };
+
+let tt;
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(tt);
+  tt = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+$("resetBtn").onclick = () => {
+  Object.assign(st, PRESETS.balanced);
+  activePreset = "balanced";
+  res = "FHD";
+  $("hdrToggle").classList.add("on");
+  render();
+  toast(t("toastReset"));
+};
+$("applyBtn").onclick = () => toast(t("toastApply"));
+
+// تبديل اللغة والوضع
+const tick = () => {
+  $("clock").textContent = new Date().toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" });
+};
+
+function applyLang(){
+  const root = document.documentElement;
+  root.lang = lang;
+  root.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $("langBtn").textContent = t("langBtn");
+  $("langBtn").setAttribute("aria-label", t("langLbl"));
+  $("themeBtn").setAttribute("aria-label", t("themeLbl"));
+  $("minBtn").setAttribute("aria-label", t("minLbl"));
+  $("closeBtn").setAttribute("aria-label", t("closeLbl")
