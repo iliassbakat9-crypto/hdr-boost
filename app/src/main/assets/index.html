@@ -367,4 +367,60 @@ function applyLang(){
   $("langBtn").setAttribute("aria-label", t("langLbl"));
   $("themeBtn").setAttribute("aria-label", t("themeLbl"));
   $("minBtn").setAttribute("aria-label", t("minLbl"));
-  $("closeBtn").setAttribute("aria-label", t("closeLbl")
+  $("closeBtn").setAttribute("aria-label", t("closeLbl"));
+  $("hdrToggle").setAttribute("aria-label", t("hdrOn"));
+  tick();
+}
+
+$("langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; applyLang(); render(); };
+$("themeBtn").onclick = () => {
+  theme = theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  $("themeBtn").textContent = theme === "dark" ? "☀" : "☾";
+};
+
+// سحب النافذة
+const win = $("win"), bar = $("bar");
+let drag = null;
+bar.addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  const r = win.getBoundingClientRect();
+  win.style.transform = "none";
+  win.style.left = r.left + "px";
+  win.style.top = r.top + "px";
+  drag = { x: e.clientX - r.left, y: e.clientY - r.top };
+  bar.setPointerCapture(e.pointerId);
+  bar.style.cursor = "grabbing";
+});
+bar.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const maxX = Math.max(0, innerWidth - win.offsetWidth);
+  const maxY = Math.max(0, innerHeight - 60 - win.offsetHeight);
+  win.style.left = Math.min(maxX, Math.max(0, e.clientX - drag.x)) + "px";
+  win.style.top = Math.min(maxY, Math.max(0, e.clientY - drag.y)) + "px";
+});
+const endDrag = () => { drag = null; bar.style.cursor = "grab"; };
+bar.addEventListener("pointerup", endDrag);
+bar.addEventListener("pointercancel", endDrag);
+
+// النافذة وشريط المهام
+const setHidden = h => { win.classList.toggle("hide", h); $("taskBtn").classList.toggle("on", !h); };
+$("closeBtn").onclick = () => setHidden(true);
+$("taskBtn").onclick = () => setHidden(!win.classList.contains("hide"));
+$("minBtn").onclick = () => win.classList.toggle("min");
+
+tick();
+setInterval(tick, 15000);
+applyLang();
+render();
+</script>
+<script>
+if (window.hdrApp) {
+  document.documentElement.classList.add('overlay');
+  document.getElementById('bar').addEventListener('pointerdown', e => e.stopImmediatePropagation(), true);
+  document.getElementById('closeBtn').onclick = () => hdrApp.hide();
+  document.getElementById('minBtn').onclick = () => hdrApp.minimize();
+}
+</script>
+</body>
+</html>
